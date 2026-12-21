@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security disclosures | Padmesh P. S.</title>
+<meta name="description" content="Six security disclosures by Padmesh P. S.: root cause, impact, remediation and current status.">
+<link rel="canonical" href="https://padmesh.vercel.app/research.html">
+<meta property="og:url" content="https://padmesh.vercel.app/research.html">
+<meta property="og:title" content="Security disclosures | Padmesh P. S.">
+<meta property="og:description" content="Six security disclosures by Padmesh P. S.: root cause, impact, remediation and current status.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,200;0,300;0,400;0,500;1,200;1,300&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<link rel="stylesheet" href="style.css?v=9">
+<style>
+html,body{height:auto;overflow:visible;}
+html{background:#0a0a0c;}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem;}
+body{font-family:var(--sans);color:var(--white);background:none;overflow-x:clip;}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:var(--sky);}
+.rp-bar{position:fixed;inset:0 0 auto;height:2px;z-index:90;transform-origin:left;transform:scaleX(var(--p,0));background:var(--amber);}
+.hero-bar{position:relative;}
+.rp-top{display:grid;grid-template-columns:1.08fr 1fr;gap:3.2rem;align-items:center;padding:2.4rem var(--gutter-r) 4.5rem var(--gutter);}
+.rp-top h1{font-family:var(--serif);font-weight:400;font-size:clamp(3.4rem,7.6vw,9rem);line-height:.92;letter-spacing:-.025em;margin-bottom:1.6rem;}
+.rp-top h1 em{display:block;color:rgba(236,232,223,.6);}
+.rp-top .lead{font-size:clamp(1.3rem,2vw,2rem);}
+.rp-note{margin-top:1rem;max-width:36em;font-weight:300;line-height:1.65;color:var(--soft);}
+.rp-list{display:grid;gap:1.1rem;padding:0 var(--gutter-r) 4rem var(--gutter);}
+.rp-entry{display:grid;grid-template-columns:17rem minmax(0,1fr);gap:3rem;padding:2.2rem 2.4rem 2.4rem;opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1);}
+.rp-entry.in{opacity:1;transform:none;}
+.rp-side .ds-hit-sev{display:inline-block;font-size:.95rem;margin-bottom:1.3rem;}
+.rp-side dt{font-size:.9rem;color:var(--soft);}
+.rp-side dd span{white-space:nowrap;}
+.rp-side dd{margin-bottom:.8rem;line-height:1.45;}
+.rp-main h2{font-family:var(--serif);font-weight:400;font-size:clamp(1.9rem,3vw,3.1rem);line-height:1.05;letter-spacing:-.015em;margin-bottom:1.2rem;}
+.rp-main h3{font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.4rem;margin:1.5rem 0 .3rem;}
+.rp-main p{font-weight:300;font-size:1.08rem;line-height:1.7;color:rgba(236,232,223,.86);max-width:44rem;}
+.rp-two{display:grid;grid-template-columns:1fr 1fr;gap:0 2.6rem;margin-top:.4rem;}
+.rp-main p+p{margin-top:.9rem;}
+.rp-main .btn{margin-top:1.6rem;}
+.rp-end{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem 2rem;padding:0 var(--gutter-r) 3rem var(--gutter);color:var(--soft);}
+.rp-end nav{display:flex;gap:1.8rem;}
+.rp-end a{color:var(--white);text-underline-offset:4px;text-decoration-color:rgba(236,232,223,.35);}
+@media (max-width:1000px){.rp-two{grid-template-columns:1fr;}.rp-top{grid-template-columns:1fr;gap:2.2rem;}.rp-entry{grid-template-columns:1fr;gap:1.2rem;}.rp-side dl{display:grid;grid-template-columns:7rem 1fr;gap:.2rem 1rem;}.rp-side dd{margin:0;}}
+@media (max-width:768px){
+  .rp-top h1{font-size:min(17.5vw,7rem);}
+  .rp-entry{padding:1.3rem 1.2rem 1.6rem;}
+  .rp-list{gap:.8rem;}
+}
+</style>
+</head>
+<body>
+<div class="rp-bar" id="bar"></div>
+<div class="tc-wrap" id="tcW"><div class="tc-dot" id="tcD"></div><div class="tc-c tc-tl" id="tcTL"></div><div class="tc-c tc-tr" id="tcTR"></div><div class="tc-c tc-br" id="tcBR"></div><div class="tc-c tc-bl" id="tcBL"></div></div>
+
+<header class="hero-bar">
+  <a class="cursor-target" href="index.html">← Padmesh P. S.</a>
+  <nav aria-label="Quick links">
+    <a class="cursor-target" href="assets/Padmesh_CyberSecurityResearcher.pdf" target="_blank" rel="noopener">Resume</a>
+    <a class="cursor-target" href="mailto:padmesh77123@gmail.com">Email</a>
+  </nav>
+</header>
+
+<main>
+  <section class="rp-top">
+    <div>
+      <h1>Security <em>disclosures.</em></h1>
+      <p class="lead">Root cause, impact, remediation and current status of each report.</p>
+      <p class="rp-note">Requests, endpoints, parameters and personal data are redacted. If no fix has been confirmed, the entry says so. One organization is not named.</p>
+      <div class="intern-stat-row">
+        <div class="intern-stat"><div class="intern-stat-num" data-ds="all"></div><div class="intern-stat-label">Disclosures</div></div>
+        <div class="intern-stat"><div class="intern-stat-num" data-ds="ack"></div><div class="intern-stat-label">Acknowledged</div></div>
+        <div class="intern-stat"><div class="intern-stat-num" data-ds="fixed"></div><div class="intern-stat-label">Patched</div></div>
+      </div>
+    </div>
+    <nav class="ds-hits panel" id="index" aria-label="All disclosures"></nav>
+  </section>
+  <section class="rp-list" id="list"></section>
+</main>
+
+<footer class="rp-end">
+  <a href="index.html">← Back to the portfolio</a>
+  <nav><a href="https://medium.com/@padmesh77123" target="_blank" rel="noopener">Medium</a><a href="https://github.com/padmesh6119" target="_blank" rel="noopener">GitHub</a></nav>
+</footer>
+
+<script src="disclosures.js?v=9"></script>
+<script src="cursor.js?v=9"></script>
+<script>
+const fact=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:'';
+document.getElementById('index').innerHTML=disclosureRows('');
+document.getElementById('list').innerHTML=DISCLOSURES.map(d=>`<article class="rp-entry panel" id="ch-${d.n}">
+  <div class="rp-side">
+    <span class="ds-hit-sev st-${d.st}">${d.status}</span>
+    <dl>${fact('Reported to',d.target)}${fact('Weakness',d.cwe&&d.cwe.split(', ').map(c=>`<span>${c}</span>`).join(', '))}${fact('Reply',d.reply)}${fact('Scope',d.scope)}${fact('Written up',d.date)}</dl>
+  </div>
+  <div class="rp-main">
+    <h2>${d.l1} ${d.l2}</h2>
+    ${d.what.map(p=>`<p>${p}</p>`).join('')}
+    <div class="rp-two"><div><h3>Impact</h3><p>${d.why}</p></div><div><h3>Remediation</h3><p>${d.fix}</p></div></div>
+    ${d.writeup?`<a class="btn" href="${d.writeup}" target="_blank" rel="noopener">Read the full write-up <span aria-hidden="true">↗</span></a>`:''}
+  </div>
+</article>`).join('');
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');}),{threshold:.08});
+document.querySelectorAll('.rp-entry').forEach(e=>seen.observe(e));
+if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView({behavior:'instant'});
+addEventListener('scroll',()=>document.getElementById('bar').style.setProperty('--p',scrollY/(document.documentElement.scrollHeight-innerHeight)),{passive:true});
+</script>
+</body>
+</html>
