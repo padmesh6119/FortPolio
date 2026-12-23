@@ -15,9 +15,8 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,200;0,300;0,400;0,500;1,200;1,300&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/gl-matrix@3.4.3/gl-matrix-min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script type="module" src="https://unpkg.com/@splinetool/viewer@1.9.82/build/spline-viewer.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -99,12 +98,12 @@
       <h1 class="hero-title" aria-label="Hi, I'm Padmesh."><span class="hero-row hero-l1"><span id="twHi">Hi, I'm</span></span><span class="hero-row hero-l2"><span id="twLine">Padmesh.</span></span></h1>
       <div class="hero-lines" id="heroLines">
         <p><b>Security researcher.</b> Web application, API and firmware security, from Coimbatore.</p>
-        <p><b>Web:</b> SQL injection, RCE, broken access control and arbitrary file read, found in production systems.</p>
-        <p><b>Firmware:</b> eight vulnerabilities across three router models, scored with CVSS.</p>
-        <p><b>Detection:</b> Zeek and Suricata against spoofed ARP, IP and MAC traffic at NIT Tiruchirappalli.</p>
-        <p><b>Tooling:</b> an IDS with JA3 fingerprinting, an Argon2id password vault, a FUSE filesystem.</p>
-        <p><b>Development:</b> Flask, FastAPI, React, PostgreSQL and Docker, through to deployment.</p>
-        <p><b>CTF:</b> web and binary exploitation, privilege escalation, cryptography and forensics.</p>
+        <p><b>Web<i>:</i></b> SQL injection, RCE, broken access control and arbitrary file read, found in production systems.</p>
+        <p><b>Firmware<i>:</i></b> eight vulnerabilities across three router models, scored with CVSS.</p>
+        <p><b>Detection<i>:</i></b> Zeek and Suricata against spoofed ARP, IP and MAC traffic at NIT Tiruchirappalli.</p>
+        <p><b>Tooling<i>:</i></b> an IDS with JA3 fingerprinting, an Argon2id password vault, a FUSE filesystem.</p>
+        <p><b>Development<i>:</i></b> Flask, FastAPI, React, PostgreSQL and Docker, through to deployment.</p>
+        <p><b>CTF<i>:</i></b> web and binary exploitation, privilege escalation, cryptography and forensics.</p>
       </div>
     </div>
     <div class="hero-facts" id="heroFacts">
@@ -190,7 +189,7 @@
     <h2 class="page-title" data-decrypt="Experience">Experience</h2>
     <div class="exp-spline-wrap">
       <spline-viewer
-        url="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
+        data-scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
         events-target="global"
         loading="lazy"
         style="width:100%;height:100%;">
@@ -252,7 +251,7 @@
       <div class="cert-hud-label" id="certHudLabel"></div>
     </div>
     <div class="cert-filters-bar" id="certFiltersBar"></div>
-    <div class="cert-mobile-list" id="certMobileList"></div>
+    <details class="cert-mobile-list" id="certMobileList"><summary class="cml-all">Read them as a list</summary></details>
   </section>
 
 <!-- P7 PROJECTS -->
@@ -422,8 +421,8 @@
 
 </div></div>
 
-<script src="disclosures.js?v=9"></script>
-<script src="cursor.js?v=9"></script>
-<script src="script.js?v=9"></script>
+<script src="disclosures.js?v=12"></script>
+<script src="cursor.js?v=12"></script>
+<script src="script.js?v=12"></script>
 </body>
 </html>

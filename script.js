@@ -27,16 +27,35 @@ document.addEventListener('DOMContentLoaded',()=>{
   killSplineLogo();
 });
 
-/* ══ THE ROBOT RESTS WHILE IT IS OFF SCREEN ══ */
+/* ══ ROBOT — keeps trying if the network drops, rests while it is off screen ══ */
 (function(){
+  const VIEWER='https://unpkg.com/@splinetool/viewer@1.9.82/build/spline-viewer.js';
   const sv=document.querySelector('spline-viewer');
-  let seen=false;
+  let seen=false,asked=false;
+  async function keepTrying(get){
+    for(let n=0;;n++){
+      try{return await get(n);}
+      catch{await new Promise(r=>setTimeout(r,Math.min(15000,1000*2**n)));}
+    }
+  }
+  async function fetchRobot(){
+    if(asked)return;
+    asked=true;
+    const [scene]=await Promise.all([
+      keepTrying(async()=>{const r=await fetch(sv.dataset.scene);if(!r.ok)throw r.status;return r.blob();}),
+      keepTrying(n=>import(VIEWER+(n?'?try='+n:''))),
+    ]);
+    sv.setAttribute('url',URL.createObjectURL(scene));
+    killSplineLogo();
+  }
   function sync(){
     const app=sv._spline;
     if(app?.stop&&app.isStopped===seen)seen?app.play():app.stop();
   }
-  new IntersectionObserver(es=>{seen=es.at(-1).isIntersecting;sync();}).observe(sv);
-  sv.addEventListener('load-complete',sync);
+  new IntersectionObserver(es=>{seen=es.at(-1).isIntersecting;if(seen)fetchRobot();sync();}).observe(sv);
+  sv.addEventListener('load-complete',()=>{killSplineLogo();sync();});
+  /* phones wait until the section is reached, to save data */
+  if(!matchMedia('(max-width:768px)').matches)addEventListener('load',fetchRobot);
 })();
 
 /* ══ LOADER — Liquid Ball ══ */
@@ -159,7 +178,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       c.replaceWith(f);
     });
   })(lines);
-  const follow=l=>{caret.style.transform=`translate(${l.offsetLeft+l.offsetWidth}px,${l.offsetTop}px)`;};
+  const follow=l=>{const a=l.getBoundingClientRect(),b=lines.getBoundingClientRect();caret.style.transform=`translate(${a.right-b.left}px,${a.top-b.top}px)`;};
   async function run(){
     await gsap.timeline()
       .fromTo(rows[0],{'--p':0},{'--p':1,duration:.6,ease:'sine.inOut'})
@@ -213,7 +232,7 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
     const parts=singleSet.repeat(6);
     li.innerHTML=`
       <div class="menu-label"><span>${item.text}</span><span class="menu-tools">${item.tools.map(t=>t.name).join(', ')}</span></div>
-      <div class="marquee-overlay">
+      <div class="marquee-overlay" data-name="${item.text}">
         <div class="marquee-track" id="mt${i}">${parts}</div>
       </div>`;
     ul.appendChild(li);
@@ -350,10 +369,14 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
     19:[45,82],20:[58,74],28:[52,99],
     8:[69,72],9:[70,97],
     15:[81,72],16:[96,62],14:[84,98],27:[97,92]};
+  /* phones: where each issuer sits, as % of the chart */
+  const SPOT={'APISEC University':[27,10],'Taggart Institute':[76,14],'IT Masters':[22,31],'Cisco Networking Academy':[69,35],Coursera:[26,51],'OPSWAT Academy':[74,55],
+    'Linux Foundation':[23,69],NPTEL:[70,73],Simplilearn:[30,86],PMI:[77,89]};
   const TINTS=['255,206,158','236,232,223','172,206,255'];
 
   const small=matchMedia('(max-width:768px),(max-height:500px)'); /* same rule as the list in style.css */
-  let U=1,FONT,SERIF; /* U grows the chart on big screens */
+  const flow=matchMedia('(max-width:768px)');
+  let counting,U=1,FONT,SERIF; /* U grows the chart on big screens */
   let W,H,nodes=[],names=[],links=[],mouse={x:null,y:null},hovered=null,activeFilter='All',tick=0,onScreen=false;
 
   const group=c=>c.issuer.split(' · ').pop();
@@ -376,7 +399,8 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
 
   /* push overlapping boxes apart until every label is readable */
   function spread(all,top,floor){
-    const fit=a=>{a.bx=clamp(a.bx,a.hw+36,W-a.hw-64);a.by=clamp(a.by,top+a.up,floor-a.dn);};
+    const[l,r]=flow.matches?[12,12]:[36,64];
+    const fit=a=>{a.bx=clamp(a.bx,a.hw+l,W-a.hw-r);a.by=clamp(a.by,top+a.up,floor-a.dn);};
     all.forEach(fit);
     for(let pass=0;pass<400;pass++){
       let hit=false;
@@ -395,23 +419,27 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
 
   function buildNodes(filter){
     const vis=filter==='All'?CERTS:CERTS.filter(c=>group(c)===filter);
-    const n=vis.length,tall=small.matches,golden=Math.PI*(3-Math.sqrt(5));
-    const top=H*.14,floor=tall?H*.94:filtersBar.offsetTop-14;
+    const n=vis.length,tall=small.matches,flat=flow.matches,map=flat&&filter==='All',golden=Math.PI*(3-Math.sqrt(5));
+    /* the chart starts just under the title; whatever that saves goes below it */
+    const title=sec.querySelector('.page-title'),top=flat?0:Math.min(H*.14,title.offsetTop+title.offsetHeight+10);
+    const floor=flat?H:tall?H*.94:filtersBar.offsetTop-14-(H*.14-top);
     hovered=null;
     ctx.font=FONT;
+    const seen={};
     nodes=vis.map((cert,i)=>{
-      const lines=wrap(cert.name),r=(2.4+sr(i*7)*1.8)*U;
+      const lines=map?[]:wrap(cert.name),r=(2.4+sr(i*7)*1.8)*U;
       let bx,by;
-      if(filter==='All'){const[px,py]=POS[cert.num];bx=W*(.06+.86*px/100);by=top+30+(floor-top-70)*py/100;}
-      else{const k=.1+.3*Math.sqrt(i/n);bx=W/2+Math.cos(golden*i)*k*Math.min(W*.8,H*1.7);by=(top+floor)/2+Math.sin(golden*i)*k*H*.75;}
-      return{cert,lines,r,bx,by,hw:Math.max(...lines.map(width))/2+9,up:r+9,dn:r+(10+lines.length*17)*U,vx:0,vy:0,phase:sr(i*5)*Math.PI*2,spd:.3+sr(i*11)*.45,op:0,targetOp:1,f:1,born:Date.now()+i*35};
+      if(map){const g=group(cert),k=seen[g]=(seen[g]||0)+1,m=k>1?14+12*Math.sqrt(k-1):0;bx=W*SPOT[g][0]/100+Math.cos(golden*k)*m*1.25;by=H*SPOT[g][1]/100+Math.sin(golden*k)*m*.72;}
+      else if(filter==='All'){const[px,py]=POS[cert.num];bx=W*(.06+.86*px/100);by=top+30+(floor-top-70)*py/100;}
+      else{const k=.1+.3*Math.sqrt(i/n);bx=W/2+Math.cos(golden*i)*k*Math.min(W*(flat?.95:.8),H*1.7);by=(top+floor)/2+Math.sin(golden*i)*k*H*(flat?1.05:.75);}
+      return{cert,lines,r,bx,by,hw:Math.max(0,...lines.map(width))/2+9,up:r+9,dn:r+(10+lines.length*17)*U,vx:0,vy:0,phase:sr(i*5)*Math.PI*2,spd:.3+sr(i*11)*.45,op:0,targetOp:1,f:1,born:Date.now()+i*35};
     });
     ctx.font=SERIF;
     names=filter==='All'?[...new Set(vis.map(group))].map(g=>{
       const own=nodes.filter(a=>group(a.cert)===g);
-      return{g,bx:own.reduce((t,a)=>t+a.bx,0)/own.length,by:Math.min(...own.map(a=>a.by))-26*U,hw:width(g)/2+12,up:24*U,dn:13*U,f:1,op:0};
+      return{g,bx:map?W*SPOT[g][0]/100:own.reduce((t,a)=>t+a.bx,0)/own.length,by:map?H*SPOT[g][1]/100+(own.length>1?47:32):Math.min(...own.map(a=>a.by))-26*U,hw:width(g)/2+12,up:24*U,dn:13*U,f:1,op:0};
     }):[];
-    if(!tall)spread([...nodes,...names],top,floor);
+    if(flat?!map:!tall)spread([...nodes,...names],top,floor);
     nodes.forEach(a=>{a.x=a.bx;a.y=a.by;});
     /* join each issuer's stars by their shortest links */
     links=[];
@@ -423,27 +451,29 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
         links.push(m);inn.push(m.b);out.splice(out.indexOf(m.b),1);
       }
     });
-    let cur=parseInt(hudNum.textContent)||0;
-    const target=n;const step=Math.ceil(Math.abs(target-cur)/18)||1;
-    const iv=setInterval(()=>{
-      cur+=(target>cur?1:-1)*step;
-      if(target>cur?cur>=target:cur<=target){cur=target;clearInterval(iv);}
-      hudNum.textContent=cur;
+    const from=parseInt(hudNum.textContent)||0;let s=0;
+    clearInterval(counting);
+    counting=setInterval(()=>{
+      hudNum.textContent=Math.round(from+(n-from)*++s/12);
+      if(s===12)clearInterval(counting);
     },40);
-    hudLabel.textContent=filter==='All'?'':filter;
+    hudLabel.textContent=filter==='All'?(flat?`from ${issuers.length-1} issuers`:''):filter;
   }
 
   function resize(){
     const dpr=Math.min(2,devicePixelRatio||1);
     W=cv.offsetWidth;H=cv.offsetHeight;
     U=clamp(Math.min(W/1536,H/760),1,1.7);
-    FONT=`400 ${13*U}px 'DM Sans'`;SERIF=`italic 400 ${24*U}px 'Instrument Serif'`;
+    FONT=`400 ${(flow.matches?15:13)*U}px 'DM Sans'`;SERIF=`italic 400 ${(flow.matches?20:24)*U}px 'Instrument Serif'`;
     cv.width=W*dpr;cv.height=H*dpr;
     ctx.setTransform(dpr,0,0,dpr,0,0);
     buildNodes(activeFilter);
   }
 
-  document.getElementById('certMobileList').innerHTML=issuers.slice(1).map((g,i)=>{
+  const list=document.getElementById('certMobileList');
+  list.open=!flow.matches;
+  flow.addEventListener('change',()=>{list.open=!flow.matches;});
+  list.innerHTML+=issuers.slice(1).map((g,i)=>{
     const own=CERTS.filter(c=>group(c)===g);
     return`<details class="cml-group"${i?'':' open'}><summary class="cml-issuer"><span>${g}</span><span class="cml-count">${own.length}</span></summary>${own.map(c=>`<div class="cml-item"><span class="cml-name">${c.name}</span><span class="cml-yr">${c.year}</span></div>`).join('')}</details>`;
   }).join('');
@@ -452,14 +482,24 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
     const b=document.createElement('button');
     b.className='c-filt cursor-target'+(iss==='All'?' on':'');
     b.textContent=iss;
-    b.addEventListener('click',()=>{
-      activeFilter=iss;
-      document.querySelectorAll('.c-filt').forEach(f=>f.classList.remove('on'));
-      b.classList.add('on');
-      nodes.forEach(n=>n.targetOp=0);
-      setTimeout(()=>buildNodes(iss),260);
-    });
+    b.addEventListener('click',()=>pick(iss));
     filtersBar.appendChild(b);
+  });
+
+  function pick(iss){
+    activeFilter=iss;
+    const on=filtersBar.children[issuers.indexOf(iss)];
+    [...filtersBar.children].forEach(f=>f.classList.toggle('on',f===on));
+    filtersBar.scrollTo({left:on.offsetLeft-(filtersBar.clientWidth-on.offsetWidth)/2,behavior:'smooth'});
+    nodes.forEach(n=>n.targetOp=0);
+    setTimeout(()=>buildNodes(iss),260);
+  }
+  /* phones: tap an issuer to open it, tap again to go back to all of them */
+  cv.addEventListener('click',e=>{
+    if(!flow.matches)return;
+    const r=cv.getBoundingClientRect(),d=a=>Math.hypot(a.bx-e.clientX+r.left,(a.by-24-e.clientY+r.top)*1.6);
+    pick(activeFilter==='All'?names.reduce((m,a)=>d(a)<d(m)?a:m).g:'All');
+    mouse.x=mouse.y=null;
   });
 
   cv.addEventListener('mousemove',e=>{
@@ -470,8 +510,9 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
   cv.addEventListener('mouseleave',()=>{mouse.x=null;mouse.y=null;hovered=null;});
 
   function label(text,x,y,font,color){
-    ctx.font=font;ctx.strokeStyle='rgba(10,10,12,.9)';ctx.lineWidth=5;ctx.lineJoin='round';
-    ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y);
+    ctx.font=font;
+    if(!flow.matches){ctx.strokeStyle='rgba(10,10,12,.9)';ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeText(text,x,y);}
+    ctx.fillStyle=color;ctx.fillText(text,x,y);
   }
   function glow(x,y,r,c,a){
     const g=ctx.createRadialGradient(x,y,0,x,y,r);
@@ -483,13 +524,13 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
     if(!onScreen)return;
     ctx.clearRect(0,0,W,H);
     tick+=0.009;
-    const now=Date.now(),phone=small.matches,hg=hovered&&group(hovered.cert);
+    const now=Date.now(),hg=hovered&&group(hovered.cert);
     const px=mouse.x===null?0:(mouse.x/W-.5),py=mouse.y===null?0:(mouse.y/H-.5);
     dust.forEach(s=>{
       ctx.beginPath();ctx.arc(s.x*W-px*s.d*26,s.y*H-py*s.d*18,s.r,0,Math.PI*2);
       ctx.fillStyle=`rgba(236,232,223,${.16+.14*Math.sin(tick*3+s.p)})`;ctx.fill();
     });
-    if(phone){requestAnimationFrame(draw);return;}
+    if(small.matches&&!flow.matches){requestAnimationFrame(draw);return;}
     const ease=(a,g)=>{a.f+=((!hg||hg===g?1:.32)-a.f)*.12;return a.f*a.op;};
     nodes.forEach(a=>{
       if(now<a.born)return;
@@ -511,7 +552,7 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
     nodes.forEach(a=>{
       if(!a.al)return;
       const h=a===hovered,r=a.r*(h?1.7:1),tw=1+.16*Math.sin(tick*9*a.spd+a.phase);
-      glow(a.x,a.y,r*(h?13:7.5)*tw,tint(a.cert),a.al*.75);
+      glow(a.x,a.y,r*(h?13:flow.matches?5.5:7.5)*tw,tint(a.cert),a.al*.75);
       if(h){
         ctx.strokeStyle=`rgba(${tint(a.cert)},${a.al*.5})`;ctx.lineWidth=1;
         ctx.beginPath();ctx.moveTo(a.x-r*6,a.y);ctx.lineTo(a.x+r*6,a.y);ctx.moveTo(a.x,a.y-r*6);ctx.lineTo(a.x,a.y+r*6);ctx.stroke();
@@ -519,7 +560,7 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
       ctx.beginPath();ctx.arc(a.x,a.y,r,0,Math.PI*2);ctx.fillStyle=`rgba(255,252,245,${a.al})`;ctx.fill();
     });
     ctx.textAlign='center';ctx.textBaseline='middle';
-    names.forEach(a=>{a.op+=(1-a.op)*.03;label(a.g,a.bx,a.by,SERIF,`rgba(236,232,223,${ease(a,a.g)*(hg===a.g?1:.62)})`);});
+    names.forEach(a=>{a.op+=(1-a.op)*.03;label(a.g,a.bx,a.by,SERIF,`rgba(236,232,223,${ease(a,a.g)*(hg===a.g?1:flow.matches?.88:.62)})`);});
     ctx.textBaseline='top';
     nodes.forEach(a=>{
       if(!a.al)return;
@@ -534,7 +575,7 @@ document.querySelectorAll('.hero-fact').forEach(b=>b.addEventListener('click',()
     const was=onScreen;onScreen=e.isIntersecting;
     if(onScreen&&!was){if(!W)resize();requestAnimationFrame(draw);}
   },{threshold:.1}).observe(sec);
-  window.addEventListener('resize',()=>{if(W)resize();});
+  window.addEventListener('resize',()=>{if(W&&(W!==cv.offsetWidth||H!==cv.offsetHeight))resize();});
 })();
 
 /* ══ XP DATA & MODAL ══ */
@@ -1484,3 +1525,20 @@ function decryptPageTitle(el){
 
 /* ══ ROWS RISE IN ONE AFTER ANOTHER ══ */
 document.querySelectorAll('#flowMenu,.intern-right .panel,.exp-ring,#dsHits,.cm-list').forEach(l=>[...l.children].forEach((c,i)=>c.style.setProperty('--i',l.matches('.exp-ring')?i%4:i)));
+/* phones: each row waits until it is on screen, and the skill in the middle opens its band */
+(function(){
+  if(!matchMedia('(max-width:768px)').matches)return;
+  const io=new IntersectionObserver(es=>es.filter(e=>e.isIntersecting).forEach((e,i)=>{
+    io.unobserve(e.target);
+    e.target.style.setProperty('--d',i*60+'ms');
+    e.target.classList.replace('wait','in');
+  }),{rootMargin:'0px 0px -7% 0px'});
+  document.querySelectorAll('.lead,.menu-item,.intern-stat,.intern-card,.exp-ring,.file-item,.ds-hit,.ab-card,.cm-link').forEach(r=>{r.classList.add('wait');io.observe(r);});
+
+  const skills=[...document.querySelectorAll('#flowMenu .menu-item')];
+  const mid=new IntersectionObserver(es=>es.forEach(e=>{
+    if(e.isIntersecting)skills.forEach(s=>s.classList.toggle('mob-active',s===e.target));
+    else e.target.classList.remove('mob-active');
+  }),{rootMargin:'-44% 0px -55% 0px'});
+  skills.forEach(s=>mid.observe(s));
+})();
